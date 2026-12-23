@@ -20,8 +20,8 @@ referenced documents when you need subsystem detail.
 
 - Keep dependencies in this direction: `cmd` -> `platform` -> `runtime` ->
   engine packages -> `math2d`.
-- Do not import `platform/*` from `math2d`, `render`, `input`, `ui`, `scene`,
-  or `runtime`.
+- Do not import `platform/*` from `math2d`, `math3d`, `render`, `input`, `ui`,
+  `scene`, or `runtime`.
 - Use `runtime.Driver` as the behavioral API for games and platforms.
 - Keep `runtime` free of backend, browser, HTTP, image, and JSON concepts.
 - Keep render commands backend-agnostic.
@@ -92,9 +92,9 @@ referenced documents when you need subsystem detail.
 
 ### Float discipline
 
-- In `scene/`, `runtime/`, and `math2d/`, use only `+`, `-`, `*`, `/`,
-  `math.Sqrt`, and `math.Mod` for simulation math; use `dmath` when a
-  transcendental is unavoidable.
+- In `scene/`, `runtime/`, `math2d/`, and `math3d/`, use only `+`, `-`,
+  `*`, `/`, `math.Sqrt`, and `math.Mod` for simulation math; use `dmath` when
+  a transcendental is unavoidable.
 - Cast the product before a sum of products when cross-architecture results
   must match: `float64(a*b) + c`.
 - A product that feeds a sum includes a product held in a variable.
