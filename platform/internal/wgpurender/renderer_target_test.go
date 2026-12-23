@@ -392,6 +392,7 @@ func TestSlugTextBatchMatchesRaster(t *testing.T) {
 		name     string
 		labels   []render.TextLabel
 		reset    bool
+		grow     bool
 		commands []render.Command
 	}{
 		{name: "first", labels: first, commands: []render.Command{background, batch}},
@@ -399,6 +400,8 @@ func TestSlugTextBatchMatchesRaster(t *testing.T) {
 		// The streaming text takes the first positions of the empty Pack.
 		{name: "reset", reset: true, commands: []render.Command{background, streaming, batch}},
 		{name: "update", labels: []render.TextLabel{label("Changed", 70)}, commands: []render.Command{background, batch}},
+		// The batch must move its Slug range to the new uniform buffer.
+		{name: "grow", grow: true, commands: []render.Command{background, batch}},
 	}
 	for _, step := range steps {
 		t.Run(step.name, func(t *testing.T) {
@@ -410,6 +413,11 @@ func TestSlugTextBatchMatchesRaster(t *testing.T) {
 			}
 			if step.reset {
 				renderer.slug.engine.Pack().Reset()
+			}
+			if step.grow {
+				if err := renderer.ensureSpriteUniformCapacity(2 * renderer.spriteUniformCap); err != nil {
+					t.Fatal(err)
+				}
 			}
 			frame := runtime.Frame{Camera: camera, Commands: step.commands}
 			want := oracle.NewTarget()
