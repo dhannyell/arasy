@@ -42,8 +42,9 @@ type Config struct {
 	// also requires the game to implement StatefulGame, usually by embedding a
 	// StateSlot.
 	HistoryLen int
-	// KeyframeArchiveBudget caps thinned keyframes retained outside the dense
-	// HistoryLen window. Zero uses the default (4x the dense window, minimum
+	// KeyframeArchiveBudget caps the keyframes retained outside the dense
+	// HistoryLen window. They are evenly spaced over the whole session, and
+	// the spacing doubles when they reach the cap. Zero uses the default (4x the dense window, minimum
 	// 16). A negative value disables the archive, so seeks before the dense
 	// window replay from tick 0.
 	KeyframeArchiveBudget int

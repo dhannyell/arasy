@@ -99,14 +99,33 @@ func TestRecorderEvictionMovesOldestDenseKeyframeToArchive(t *testing.T) {
 	}
 }
 
-func TestRecorderThinsOlderArchiveHalfAtBudget(t *testing.T) {
-	rec := newRecorderWithArchiveBudget(1, 1, 4)
-	for tick := uint64(0); tick <= 5; tick++ {
-		rec.Capture(testSnapshot(tick))
-	}
+// The archive must cover the whole session. When it thinned only its older
+// half, one hour of play had no keyframe between tick 0 and the last minute.
+func TestRecorderArchiveCoversALongSession(t *testing.T) {
+	const budget = 8
+	for _, forkAt := range []uint64{0, 300} {
+		rec := newRecorderWithArchiveBudget(1, 1, budget)
+		capture := func(first, last uint64) {
+			for tick := first; tick <= last; tick++ {
+				rec.Capture(testSnapshot(tick))
+			}
+		}
+		capture(0, 1000)
+		if forkAt > 0 {
+			rec.DropAfter(forkAt)
+			capture(forkAt+1, 1000)
+		}
 
-	if got, want := keyframeTicks(rec.archive), []uint64{0, 2, 3, 4}; !equalTicks(got, want) {
-		t.Fatalf("thinned archive = %v, want %v", got, want)
+		ticks := append(keyframeTicks(rec.archive), 1000)
+		if len(rec.archive) > budget || ticks[0] != 0 {
+			t.Fatalf("fork at %d: archive = %v, want at most %d keyframes from tick 0", forkAt, ticks, budget)
+		}
+		const widest = 2 * 1000 / budget
+		for i := range len(ticks) - 1 {
+			if gap := ticks[i+1] - ticks[i]; gap > widest {
+				t.Errorf("fork at %d: no keyframe for %d ticks in %v, want at most %d", forkAt, gap, ticks, widest)
+			}
+		}
 	}
 }
 

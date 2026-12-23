@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/dhannyell/arasy/audio"
@@ -91,35 +92,33 @@ func (r *recorder) Capture(snap driverSnapshot) {
 	}
 }
 
+// archiveKeyframe keeps the archive evenly spaced over the whole session, so a
+// seek to any old tick replays a similar number of ticks.
 func (r *recorder) archiveKeyframe(snap driverSnapshot) {
 	if r.archiveBudget < 0 {
 		return
 	}
-	r.archive = append(r.archive, snap)
-	r.thinArchive()
-}
-
-func (r *recorder) thinArchive() {
-	if len(r.archive) <= r.archiveBudget {
+	spacing := r.archiveSpacing(snap.tick)
+	if snap.tick%spacing != 0 {
 		return
 	}
-
-	half := len(r.archive) / 2
-	kept := r.archive[:0]
-	for i, snap := range r.archive {
-		if i < half && i%2 == 1 {
-			continue
-		}
-		kept = append(kept, snap)
+	r.archive = append(r.archive, snap)
+	if len(r.archive) > r.archiveBudget {
+		r.archive = slices.DeleteFunc(r.archive, func(old driverSnapshot) bool {
+			return old.tick%spacing != 0
+		})
 	}
-	r.archive = kept
+}
 
-	// A budget of one or two does not always have an odd index in the older
-	// half. Keep the budget strict for explicitly configured small archives.
-	for len(r.archive) > r.archiveBudget {
-		copy(r.archive, r.archive[1:])
-		r.archive = r.archive[:len(r.archive)-1]
+// archiveSpacing returns the smallest doubling of the keyframe interval that
+// fits the ticks from 0 to tick in the budget. Doubling means that every tick
+// of the new spacing is already in the archive.
+func (r *recorder) archiveSpacing(tick uint64) uint64 {
+	spacing := uint64(r.interval)
+	for tick/spacing >= uint64(r.archiveBudget) {
+		spacing *= 2
 	}
+	return spacing
 }
 
 // KeyframeAtOrBefore returns the nearest keyframe with tick ≤ target.
