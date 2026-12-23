@@ -153,13 +153,15 @@ type DrawText struct {
 type GlyphStrategy uint8
 
 const (
-	// GlyphAuto lets the backend choose. Today it always uses the glyph atlas.
+	// GlyphAuto lets the backend choose. A host with GlyphOutlines draws large,
+	// rotated, or scaled text from outlines, and other text from a glyph atlas.
+	// The choice does not change the width of the text.
 	GlyphAuto GlyphStrategy = iota
 	// GlyphAtlas always draws the glyphs from a glyph atlas.
 	GlyphAtlas
 	// GlyphSlug draws each glyph from its outline, so text stays sharp at any
-	// scale and rotation. It uses the font's kerning and ligatures, so its width
-	// can differ from MeasureText. A host without GlyphOutlines uses the glyph atlas.
+	// scale and rotation. Unlike GlyphAuto, it uses the font's kerning and ligatures,
+	// so its width can differ from MeasureText. A host without GlyphOutlines uses the glyph atlas.
 	GlyphSlug
 )
 

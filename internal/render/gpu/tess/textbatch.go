@@ -59,7 +59,7 @@ func TextBatchCoverage(slug SlugText, cam render.Camera, w, h int, labels []rend
 	var coverage map[AtlasKey]map[rune]struct{}
 	for i := range labels {
 		label := &labels[i]
-		if label.Text == "" || drawsSlug(slug, label.Strategy, label.Font, label.Size) {
+		if label.Text == "" || DrawsSlug(slug, cam, labelCommand(label)) {
 			continue
 		}
 		px := textPixelSize(c, label.Size)
@@ -89,8 +89,8 @@ func TextBatchCoverage(slug SlugText, cam render.Camera, w, h int, labels []rend
 // no coverage growth; the caller is responsible for requesting coverage
 // (TextBatchCoverage) before calling PlanTextBatch. A nil result from
 // resolve skips the label, like an unresolvable atlas skips a streaming
-// DrawText. slug draws the labels with the GlyphSlug strategy, and a nil slug
-// draws them with an atlas. A Slug range follows the same painter order.
+// DrawText. slug draws the labels that DrawsSlug selects, and a nil slug draws
+// them with an atlas. A Slug range follows the same painter order.
 func PlanTextBatch(slug SlugText, cam render.Camera, w, h int, labels []render.TextLabel, resolve func(font render.FontID, px int) *Atlas) TextBatchPlan {
 	plan := TextBatchPlan{}
 	if len(labels) == 0 || (resolve == nil && slug == nil) {
@@ -111,17 +111,8 @@ func PlanTextBatch(slug SlugText, cam render.Camera, w, h int, labels []render.T
 			continue
 		}
 
-		cmd := render.DrawText{
-			Position: label.Position,
-			Text:     label.Text,
-			Color:    label.Color,
-			Size:     label.Size,
-			Font:     label.Font,
-			Align:    label.Align,
-			Baseline: label.Baseline,
-			Rotation: label.Rotation,
-		}
-		if drawsSlug(slug, label.Strategy, label.Font, label.Size) {
+		cmd := labelCommand(label)
+		if DrawsSlug(slug, cam, cmd) {
 			start := len(plan.SlugInstances) / SlugInstanceStride
 			var bounds math2d.Rect
 			plan.SlugInstances, bounds = slug.AppendInstances(plan.SlugInstances, cmd, c.cam, unclippedMin, unclippedMax)
@@ -182,9 +173,50 @@ var (
 	unclippedMax = math2d.Vec2{X: math.MaxFloat32, Y: math.MaxFloat32}
 )
 
-// drawsSlug reports if the text goes to slug instead of a glyph atlas.
-func drawsSlug(slug SlugText, strategy render.GlyphStrategy, font render.FontID, size float64) bool {
-	return strategy == render.GlyphSlug && slug != nil && size > 0 && slug.Has(font)
+// labelCommand returns the DrawText that draws label.
+func labelCommand(label *render.TextLabel) render.DrawText {
+	return render.DrawText{
+		Position: label.Position,
+		Text:     label.Text,
+		Color:    label.Color,
+		Size:     label.Size,
+		Font:     label.Font,
+		Align:    label.Align,
+		Baseline: label.Baseline,
+		Rotation: label.Rotation,
+		Strategy: label.Strategy,
+	}
+}
+
+// autoAtlasMaxPixels is the largest text that GlyphAuto draws with an atlas. Each
+// pixel size needs its own atlas, and a large one stalls the frame that builds it.
+const autoAtlasMaxPixels = 64
+
+// DrawsSlug reports if cmd goes to slug instead of a glyph atlas. All the hosts
+// use it, so they make the same choice.
+func DrawsSlug(slug SlugText, cam render.Camera, cmd render.DrawText) bool {
+	if slug == nil || cmd.Size <= 0 {
+		return false
+	}
+	switch cmd.Strategy {
+	case render.GlyphSlug:
+	case render.GlyphAuto:
+		// The round matches the atlas key: a parallax camera can move the scale by a
+		// float error, and the builder must make the same choice with both cameras.
+		if math.Round(cam.WorldScalarToScreen(cmd.Size)) <= autoAtlasMaxPixels && keepsPixelGrid(cmd) {
+			return false
+		}
+	default:
+		return false
+	}
+	return slug.Has(cmd.Font)
+}
+
+// keepsPixelGrid reports if cmd only moves its glyphs. An atlas bitmap becomes
+// blurred if it also rotates, scales, or shears.
+func keepsPixelGrid(cmd render.DrawText) bool {
+	m := cmd.Transform
+	return cmd.Rotation == 0 && (m.IsIdentity() || m.A == 1 && m.B == 0 && m.C == 0 && m.D == 1)
 }
 
 func expandRect(bounds *math2d.Rect, has *bool, r math2d.Rect) {

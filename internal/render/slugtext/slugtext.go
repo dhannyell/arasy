@@ -81,23 +81,26 @@ func (e *Engine) Append(dst []slugcore.Glyph, cmd render.DrawText, cam render.Ca
 		return dst, fmt.Errorf("%w: id %d", slugcore.ErrNoFont, cmd.Font)
 	}
 
+	if cmd.Strategy != render.GlyphSlug {
+		return e.appendCells(dst, f, cmd, cam)
+	}
+
 	size := float32(cam.WorldScalarToScreen(cmd.Size))
 	spacing := float32(cam.WorldScalarToScreen(cmd.LetterSpacing))
-	color := [4]float32{float32(cmd.Color.R), float32(cmd.Color.G), float32(cmd.Color.B), float32(cmd.Color.A)}
+	color := rgba(cmd.Color)
 	lines := e.shapes.Shape(f, cmd.Text, text.Options{})
 	toScreen := frame(cmd, cam)
 
-	baseline := firstBaseline(cmd.Baseline, f.Metrics(), len(lines), size)
+	m := f.Metrics()
+	height := (m.Ascent-m.Descent)*size + float32(max(len(lines)-1, 0))*m.Height()*size
+	baseline := firstBaseline(cmd.Baseline, m.Ascent*size, height)
 	for _, line := range lines {
 		x := startX(cmd.Align, line, size, spacing)
 		for i, g := range line.Glyphs {
 			if i > 0 && g.Cluster != line.Glyphs[i-1].Cluster {
 				x += spacing
 			}
-			entry, err := f.Add(&e.pack, g)
-			if errors.Is(err, slug.ErrPackFull) {
-				e.reset = true
-			}
+			entry, err := e.add(f, g)
 			if err != nil {
 				return dst, err
 			}
@@ -107,6 +110,81 @@ func (e *Engine) Append(dst []slugcore.Glyph, cmd render.DrawText, cam render.Ca
 		baseline += line.Height() * size
 	}
 	return dst, nil
+}
+
+// appendCells places one glyph for each rune, as the glyph atlas does: no kerning,
+// no ligatures, and one line. Text thus keeps its width when GlyphAuto changes
+// between the atlas and Slug.
+func (e *Engine) appendCells(dst []slugcore.Glyph, f *text.Font, cmd render.DrawText, cam render.Camera) ([]slugcore.Glyph, error) {
+	m := f.Metrics()
+	size := float32(cam.WorldScalarToScreen(cmd.Size))
+	height, cell := m.Height()*size, float32(0)
+	if cmd.Font == 0 {
+		// The default font has the canonical cells of render.MeasureText.
+		measured := render.MeasureText("M", cmd.Size)
+		cell = float32(cam.WorldScalarToScreen(measured.X))
+		height = float32(cam.WorldScalarToScreen(measured.Y))
+		size = height / m.Height()
+	}
+	spacing := float32(cam.WorldScalarToScreen(cmd.LetterSpacing))
+	advance := func(line text.Line) float32 {
+		if cell > 0 {
+			return cell
+		}
+		return line.Width * size
+	}
+
+	width := -spacing
+	for _, r := range cmd.Text {
+		width += advance(e.shapeRune(f, r)) + spacing
+	}
+	x := float32(0)
+	switch cmd.Align {
+	case render.AlignCenter:
+		x = -width / 2
+	case render.AlignRight:
+		x = -width
+	}
+	baseline := firstBaseline(cmd.Baseline, m.Ascent*size, height)
+	color := rgba(cmd.Color)
+	toScreen := frame(cmd, cam)
+	for _, r := range cmd.Text {
+		line := e.shapeRune(f, r)
+		for _, g := range line.Glyphs {
+			entry, err := e.add(f, g)
+			if err != nil {
+				return dst, err
+			}
+			view := g.At(size).Then(slug.Affine{1, 0, 0, 1, x, baseline}).Then(toScreen)
+			dst = append(dst, slugcore.Glyph{Entry: entry, View: view, Color: color})
+		}
+		x += advance(line) + spacing
+	}
+	return dst, nil
+}
+
+// shapeRune returns the line that holds only r, or '?' if the font does not have r.
+func (e *Engine) shapeRune(f *text.Font, r rune) text.Line {
+	for _, s := range [...]string{string(r), "?"} {
+		lines := e.shapes.Shape(f, s, text.Options{})
+		if len(lines) > 0 && len(lines[0].Glyphs) > 0 && lines[0].Glyphs[0].ID != 0 {
+			return lines[0]
+		}
+	}
+	return text.Line{}
+}
+
+// add adds g to the Pack. A full Pack resets at the end of the frame.
+func (e *Engine) add(f *text.Font, g text.Glyph) (slug.Entry, error) {
+	entry, err := f.Add(&e.pack, g)
+	if errors.Is(err, slug.ErrPackFull) {
+		e.reset = true
+	}
+	return entry, err
+}
+
+func rgba(c render.Color) [4]float32 {
+	return [4]float32{float32(c.R), float32(c.G), float32(c.B), float32(c.A)}
 }
 
 // Has reports if the Engine can draw text in the font.
@@ -221,10 +299,9 @@ func startX(align render.TextAlign, line text.Line, size, spacing float32) float
 	}
 }
 
-// firstBaseline returns the Y of the first baseline, from the anchor, Y down.
-func firstBaseline(b render.TextBaseline, m text.Metrics, lines int, size float32) float32 {
-	ascent := m.Ascent * size
-	height := (m.Ascent-m.Descent)*size + float32(max(lines-1, 0))*m.Height()*size
+// firstBaseline returns the Y of the first baseline, from the anchor, Y down. ascent
+// is of the first line and height is of the full text.
+func firstBaseline(b render.TextBaseline, ascent, height float32) float32 {
 	switch b {
 	case render.BaselineTop:
 		return ascent

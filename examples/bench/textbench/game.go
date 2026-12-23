@@ -128,7 +128,7 @@ func (g *Game) restart() {
 	g.labelCount = defaultLabelCount
 	g.multiSize = false
 	g.uniqueText = false
-	g.strategy = render.GlyphAuto
+	g.strategy = render.GlyphAtlas
 	g.retained = false
 	g.mutationIndex = 0
 	g.unicodeWave = 0
@@ -152,7 +152,11 @@ func (g *Game) Update(ctx *runtime.UpdateContext, _ float64) {
 		g.retainedDirty = true
 	}
 	if ctx.Input.JustPressed(actionGlyphStrategy) {
-		g.strategy = render.GlyphSlug - g.strategy
+		if g.strategy == render.GlyphAtlas {
+			g.strategy = render.GlyphSlug
+		} else {
+			g.strategy = render.GlyphAtlas
+		}
 		g.retainedDirty = true
 	}
 	if ctx.Input.JustPressed(input.ActionPause) {

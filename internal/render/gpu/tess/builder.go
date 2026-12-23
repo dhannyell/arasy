@@ -73,7 +73,7 @@ type Builder struct {
 	spriteArray bool
 }
 
-// SetSlugText sets the writer of the DrawText commands with the GlyphSlug strategy.
+// SetSlugText sets the writer of the DrawText commands that DrawsSlug selects.
 // Nil draws them with the glyph atlas.
 func (b *Builder) SetSlugText(slug SlugText) { b.slug = slug }
 
@@ -86,11 +86,11 @@ func (b *Builder) SlugInstanceStream() []byte { return b.slugInstances }
 func (b *Builder) SlugMissing() bool { return b.slugMissing }
 
 // drawsSlug reports if cmd goes to the Slug stream instead of a glyph atlas.
-func (b *Builder) drawsSlug(cmd render.DrawText) bool {
+func (b *Builder) drawsSlug(cam render.Camera, cmd render.DrawText) bool {
 	if cmd.Strategy == render.GlyphSlug && b.slug == nil {
 		b.slugMissing = true
 	}
-	return drawsSlug(b.slug, cmd.Strategy, cmd.Font, cmd.Size)
+	return DrawsSlug(b.slug, cam, cmd)
 }
 
 // SetSpriteArray selects whether sprite records carry array-texture layers.
@@ -279,7 +279,7 @@ func (r *frameAtlasRequest) add(text string) {
 	}
 }
 
-func resolveFrameAtlases(commands []render.Command, c ctx, provider AtlasProvider, skip func(render.DrawText) bool) (map[AtlasKey]*Atlas, bool) {
+func resolveFrameAtlases(commands []render.Command, c ctx, provider AtlasProvider, skip func(render.Camera, render.DrawText) bool) (map[AtlasKey]*Atlas, bool) {
 	ordered := true
 	if provider == nil {
 		return nil, false
@@ -292,7 +292,7 @@ func resolveFrameAtlases(commands []render.Command, c ctx, provider AtlasProvide
 			ordered = false
 		}
 		cmd, ok := command.(render.DrawText)
-		if !ok || cmd.Text == "" || cmd.Color.A <= 0 || skip(cmd) {
+		if !ok || cmd.Text == "" || cmd.Color.A <= 0 || skip(c.cam, cmd) {
 			continue
 		}
 		size := cmd.Size
@@ -500,7 +500,7 @@ func (s *streamSink) VisitPostChain(render.PostChain) {}
 
 func (s *streamSink) VisitText(cmd render.DrawText) {
 	s.prepare(cmd)
-	if s.builder.drawsSlug(cmd) {
+	if s.builder.drawsSlug(s.ctx.cam, cmd) {
 		start := len(s.builder.slugInstances)
 		clipMin, clipMax := textClip(s.ctx, cmd)
 		s.builder.slugInstances, _ = s.builder.slug.AppendInstances(s.builder.slugInstances, cmd, s.ctx.cam, clipMin, clipMax)

@@ -250,6 +250,43 @@ func TestPlanTextBatchKeepsSlugAndAtlasOrder(t *testing.T) {
 	}
 }
 
+func TestDrawsSlug(t *testing.T) {
+	const font render.FontID = 1
+	base := render.DrawText{Text: "A", Size: 64, Font: font}
+	with := func(change func(*render.DrawText)) render.DrawText {
+		c := base
+		change(&c)
+		return c
+	}
+	zoomed := testCamera()
+	zoomed.World.Max = zoomed.World.Min.Add(zoomed.World.Max.Sub(zoomed.World.Min).Mul(0.5))
+	cases := []struct {
+		name string
+		cam  render.Camera
+		cmd  render.DrawText
+		want bool
+	}{
+		{"auto small", testCamera(), base, false},
+		{"auto float error", testCamera(), with(func(c *render.DrawText) { c.Size = 64 + 1e-9 }), false},
+		{"auto large", testCamera(), with(func(c *render.DrawText) { c.Size = 65 }), true},
+		{"auto zoomed", zoomed, base, true},
+		{"auto rotated", testCamera(), with(func(c *render.DrawText) { c.Rotation = 0.1 }), true},
+		{"auto moved", testCamera(), with(func(c *render.DrawText) { c.Transform = math2d.Affine{A: 1, D: 1, E: 5} }), false},
+		{"auto scaled", testCamera(), with(func(c *render.DrawText) { c.Transform = math2d.Affine{A: 2, D: 2} }), true},
+		{"auto unknown font", testCamera(), with(func(c *render.DrawText) { c.Size, c.Font = 65, 2 }), false},
+		{"atlas large", testCamera(), with(func(c *render.DrawText) { c.Size, c.Strategy = 65, render.GlyphAtlas }), false},
+		{"slug small", testCamera(), with(func(c *render.DrawText) { c.Strategy = render.GlyphSlug }), true},
+	}
+	for _, c := range cases {
+		if got := DrawsSlug(fakeSlug{font: font}, c.cam, c.cmd); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+		if DrawsSlug(nil, c.cam, c.cmd) {
+			t.Errorf("%s: a host without outlines must use the atlas", c.name)
+		}
+	}
+}
+
 func TestCurrentTextBatchProjKeyChangesWithCameraOrCanvas(t *testing.T) {
 	cam := render.Camera{
 		World:    math2d.NewRect(math2d.Vec2{}, math2d.Vec2{X: 100, Y: 100}),

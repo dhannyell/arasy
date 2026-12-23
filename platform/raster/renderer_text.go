@@ -70,7 +70,7 @@ func (r *Renderer) drawText(img *image.RGBA, command render.DrawText) {
 	if command.Text == "" || command.Color.A <= 0 {
 		return
 	}
-	if command.Strategy == render.GlyphSlug && r.drawSlugText(img, command) {
+	if r.drawSlugText(img, command) {
 		return
 	}
 

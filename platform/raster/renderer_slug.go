@@ -1,33 +1,34 @@
 package raster
 
 import (
-	"errors"
 	"image"
 	"log/slog"
 
 	"github.com/dhannyell/arasy/asset/typeface"
 	"github.com/dhannyell/arasy/internal/diagnostic"
-	"github.com/dhannyell/arasy/internal/render/slugcore"
+	"github.com/dhannyell/arasy/internal/render/gpu/tess"
 	"github.com/dhannyell/arasy/render"
 )
 
 // drawSlugText draws command from glyph outlines. It returns false if the caller
 // must use the glyph atlas.
 func (r *Renderer) drawSlugText(img *image.RGBA, command render.DrawText) bool {
-	if r.slug == nil {
-		if r.GlyphOutlines == nil {
+	if r.GlyphOutlines == nil {
+		if command.Strategy == render.GlyphSlug {
 			r.diagnostics.Log(r.log, slog.LevelWarn,
 				diagnostic.Key{Code: "slug-text-off"},
 				"raster: GlyphSlug text uses the glyph atlas; set GlyphOutlines to slug.Outlines")
-			return false
 		}
+		return false
+	}
+	if r.slug == nil {
 		r.slug = r.GlyphOutlines(func(id render.FontID) *typeface.Face { return r.Fonts.Lookup(id) })
+	}
+	if !tess.DrawsSlug(r.slug, r.Camera, command) {
+		return false
 	}
 	glyphs, err := r.slug.Append(r.slugGlyphs[:0], command, r.Camera)
 	r.slugGlyphs = glyphs
-	if errors.Is(err, slugcore.ErrNoFont) {
-		return false
-	}
 	if err != nil {
 		r.diagnostics.Log(r.log, slog.LevelWarn,
 			diagnostic.Key{Code: "slug-text-add"},
