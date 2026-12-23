@@ -30,8 +30,9 @@ type Renderer struct {
 	Textures pixel.Registry
 	Fonts    typeface.Registry
 	Assets   asset.Manifest
-	// GlyphOutlines enables render.GlyphSlug text. Set it to slug.Outlines. If it is
-	// nil, the Renderer draws that text with the glyph atlas.
+	// GlyphOutlines enables text from glyph outlines, for render.GlyphSlug and
+	// render.GlyphAuto. Set it to slug.Outlines. If it is nil, all text uses the
+	// glyph atlas.
 	GlyphOutlines slugcore.Factory
 
 	// faceCache memoizes opentype faces per font and pixel size. Lazily

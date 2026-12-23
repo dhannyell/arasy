@@ -49,7 +49,7 @@ func (*Game) Update(*runtime.UpdateContext, float64) {}
 
 // Render draws the two columns.
 func (*Game) Render(ctx *runtime.RenderContext) []render.Command {
-	commands := column(atlasColumn, "Atlas", render.GlyphAuto, ctx.Time, nil)
+	commands := column(atlasColumn, "Atlas", render.GlyphAtlas, ctx.Time, nil)
 	commands = column(slugColumn, "Slug", render.GlyphSlug, ctx.Time, commands)
 	commands = append(commands, render.DrawTextBatch{Batch: retainedLabels})
 	return append(commands, render.PostChain{Effects: []render.PostEffect{

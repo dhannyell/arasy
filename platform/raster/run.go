@@ -39,8 +39,9 @@ type Options struct {
 	FramesDir string  // output directory for frame-0000.png sequence; empty = skip
 	Settle    float64 // seconds of simulation to run before the single PNG
 	Log       *slog.Logger
-	// GlyphOutlines enables render.GlyphSlug text. Set it to slug.Outlines. If it is
-	// nil, the renderer draws that text with the glyph atlas.
+	// GlyphOutlines enables text from glyph outlines, for render.GlyphSlug and
+	// render.GlyphAuto. Set it to slug.Outlines. If it is nil, all text uses the
+	// glyph atlas.
 	GlyphOutlines slugcore.Factory
 }
 

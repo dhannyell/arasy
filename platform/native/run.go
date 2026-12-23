@@ -93,8 +93,9 @@ type Options struct {
 	// MSAA selects the antialiasing level. The zero value is
 	// render.MSAADefault (4x); render.MSAAOff turns antialiasing off.
 	MSAA render.MSAAMode
-	// GlyphOutlines enables render.GlyphSlug text. Set it to slug.Outlines. If it is
-	// nil, the host draws DrawText with the glyph atlas and skips retained text.
+	// GlyphOutlines enables text from glyph outlines, for render.GlyphSlug and
+	// render.GlyphAuto. Set it to slug.Outlines. If it is nil, all text uses the
+	// glyph atlas.
 	GlyphOutlines slugcore.Factory
 	// Icon is an optional window icon.
 	Icon image.Image

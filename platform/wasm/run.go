@@ -39,8 +39,9 @@ type Options struct {
 	// value is render.MSAADefault (4x); render.MSAAOff turns antialiasing
 	// off.
 	MSAA render.MSAAMode
-	// GlyphOutlines enables render.GlyphSlug text. Set it to slug.Outlines. If it is
-	// nil, the host draws that text with the glyph atlas.
+	// GlyphOutlines enables text from glyph outlines, for render.GlyphSlug and
+	// render.GlyphAuto. Set it to slug.Outlines. If it is nil, all text uses the
+	// glyph atlas.
 	GlyphOutlines slugcore.Factory
 	// FrameMetrics receives lightweight browser frame telemetry. The callback
 	// runs at most four times per second after a frame has been submitted.

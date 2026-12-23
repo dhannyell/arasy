@@ -191,6 +191,7 @@ func TestSlugTextMatchesAtlasPlacement(t *testing.T) {
 			}
 			renderer.Fonts = typeface.Registry{nil, face}
 			renderer.GlyphOutlines = slug.Outlines
+			command.Strategy = render.GlyphAtlas
 			atlas := renderer.Render([]render.Command{command})
 			command.Strategy = render.GlyphSlug
 			outlined := renderer.Render([]render.Command{command})
