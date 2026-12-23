@@ -2,7 +2,7 @@ module github.com/dhannyell/arasy
 
 go 1.26.4
 
-toolchain go1.26.10
+toolchain go1.26.11
 
 require (
 	github.com/dhannyell/fixed v0.2.0-alpha
