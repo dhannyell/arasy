@@ -136,6 +136,10 @@ func observeCanvasDeviceErrors(canvas js.Value, log *slog.Logger) {
 // and does not tell the renderer.
 func (r *browserRenderer) Render(frame runtime.Frame) {
 	width, height := r.canvas.Get("width").Int(), r.canvas.Get("height").Int()
+	// A hidden canvas has no swapchain texture: skip the frame.
+	if width <= 0 || height <= 0 {
+		return
+	}
 	if width != r.width || height != r.height {
 		r.Resize(width, height)
 		r.width, r.height = width, height
