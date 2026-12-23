@@ -331,6 +331,9 @@ func WithLayer(c Command, layer int) Command {
 	case DrawTextBatch:
 		cmd.LayerValue = layer
 		return cmd
+	case DrawMesh:
+		cmd.LayerValue = layer
+		return cmd
 	case PostChain:
 		cmd.LayerValue = layer
 		return cmd
@@ -346,9 +349,10 @@ func WithLayer(c Command, layer int) Command {
 //
 // Retained and self-blending content passes through unchanged on purpose:
 // DrawSpriteBatch and DrawTextBatch reference uploaded resources (lighting
-// them is the per-batch uniform extension), and DrawParticles declares its
-// own blend. The guard test walks every command's color fields, so both a
-// new command type and a new color field fail loudly until classified.
+// them is the per-batch uniform extension), DrawParticles declares its own
+// blend, and Lighting3D lights DrawMesh. The guard test walks every command's
+// color fields, so both a new command type and a new color field fail loudly
+// until classified.
 func WithLight(c Command, l Color) Command {
 	switch cmd := c.(type) {
 	case DrawRect:
@@ -394,6 +398,8 @@ func WithLight(c Command, l Color) Command {
 		return cmd
 	case DrawTextBatch:
 		return cmd
+	case DrawMesh:
+		return cmd
 	case PostChain:
 		return cmd
 	}
@@ -430,3 +436,4 @@ func (DrawImageQuad) isRenderCommand()   {}
 func (DrawParticles) isRenderCommand()   {}
 func (DrawSpriteBatch) isRenderCommand() {}
 func (DrawTextBatch) isRenderCommand()   {}
+func (DrawMesh) isRenderCommand()        {}

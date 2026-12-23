@@ -74,6 +74,18 @@ test('renders two camera passes without WebGPU MSAA', async ({ page }) => {
   await expectFixtureScreenshot(page, 'passes', 'passes-msaa-off.png', '&msaa=off');
 });
 
+test('renders 3D objects between 2D layers', async ({ page }) => {
+  await expectFixtureScreenshot(page, 'meshes', 'meshes.png');
+});
+
+test('renders 3D objects without WebGPU MSAA', async ({ page }) => {
+  await expectFixtureScreenshot(page, 'meshes', 'meshes-msaa-off.png', '&msaa=off');
+});
+
+test('renders 3D objects below and above a post-effect chain', async ({ page }) => {
+  await expectFixtureScreenshot(page, 'meshes-post', 'meshes-post.png');
+});
+
 test('renders a retained text batch after the uniform arena grows', async ({ page }) => {
   await expectFixtureScreenshot(page, 'arena-growth', 'arena-growth.png');
 });

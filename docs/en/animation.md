@@ -114,8 +114,8 @@ and every subsequent `Push`/`Add`/`Pop` becomes a no-op until you inspect
 - `ErrUnclosedGroup` — `Commands()` called with an open group.
 - `ErrUnsupportedGroupedCommand` — either a command type with no known
   per-vertex composition rule, or one of `DrawParticles`, `DrawSpriteBatch`,
-  `DrawTextBatch` added under a **non-identity** group. Those three are
-  retained/emitter commands whose backend-side state can't be re-derived
+  `DrawTextBatch`, `DrawMesh` added under a **non-identity** group. Those are
+  retained, emitter, or 3D commands whose backend-side state can't be re-derived
   per vertex from an ad hoc transform/opacity, so the builder refuses rather
   than silently drawing them wrong.
 

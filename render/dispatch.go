@@ -21,6 +21,7 @@ type CommandSink interface {
 	VisitParticles(DrawParticles)
 	VisitSpriteBatch(DrawSpriteBatch)
 	VisitTextBatch(DrawTextBatch)
+	VisitMesh(DrawMesh)
 	VisitPostChain(PostChain)
 }
 
@@ -80,6 +81,8 @@ func EachOrdered(commands []Command, sink CommandSink) {
 			sink.VisitSpriteBatch(command)
 		case DrawTextBatch:
 			sink.VisitTextBatch(command)
+		case DrawMesh:
+			sink.VisitMesh(command)
 		case PostChain:
 			sink.VisitPostChain(command)
 		}

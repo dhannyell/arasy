@@ -205,7 +205,7 @@ func composeBase(base BaseCommand, state groupState) (BaseCommand, bool) {
 func composeCommand(command Command, state groupState) (Command, bool, error) {
 	if state.modified {
 		switch command.(type) {
-		case DrawParticles, DrawSpriteBatch, DrawTextBatch:
+		case DrawParticles, DrawSpriteBatch, DrawTextBatch, DrawMesh:
 			return nil, false, &BuildError{Kind: ErrUnsupportedGroupedCommand, Command: command}
 		}
 	}
@@ -259,7 +259,7 @@ func composeCommand(command Command, state groupState) (Command, bool, error) {
 		cmd.BaseCommand, _ = composeBase(cmd.BaseCommand, state)
 		cmd.Tint = imageTintOpacity(cmd.Tint, state.opacity)
 		return cmd, !emptyRect(cmd.Clip), nil
-	case DrawParticles, DrawSpriteBatch, DrawTextBatch:
+	case DrawParticles, DrawSpriteBatch, DrawTextBatch, DrawMesh:
 		return command, true, nil
 	default:
 		return nil, false, &BuildError{Kind: ErrUnsupportedGroupedCommand, Command: command}

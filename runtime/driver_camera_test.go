@@ -3,10 +3,12 @@ package runtime
 import (
 	"log/slog"
 	"math"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/dhannyell/arasy/math2d"
+	"github.com/dhannyell/arasy/math3d"
 	"github.com/dhannyell/arasy/render"
 )
 
@@ -207,5 +209,37 @@ func TestDriverForkFromScrubCommitsCurrentViewport(t *testing.T) {
 	}
 	if got := driver.timeline.viewports[1]; got.tick != 1 || got.viewport != second {
 		t.Fatalf("fork viewport entry = %+v, want tick 1 viewport %+v", got, second)
+	}
+}
+
+type sceneGame struct {
+	cameraGame
+	render func(*RenderContext)
+}
+
+func (g sceneGame) Render(ctx *RenderContext) []render.Command {
+	g.render(ctx)
+	return nil
+}
+
+func TestDriverFrameCarries3DCameraAndLighting(t *testing.T) {
+	camera := render.Camera3D{Eye: math3d.Vec3{X: 1}, FOV: 1, Near: 0.1}
+	dark := render.Lighting3D{}
+	tests := map[string]struct {
+		render       func(*RenderContext)
+		wantCamera   render.Camera3D
+		wantLighting render.Lighting3D
+	}{
+		"defaults": {func(*RenderContext) {}, render.Camera3D{}, render.DefaultLighting3D()},
+		"set": {func(ctx *RenderContext) {
+			ctx.SetCamera3D(camera)
+			ctx.SetLighting3D(dark)
+		}, camera, dark},
+	}
+	for name, test := range tests {
+		frame := NewDriver(sceneGame{render: test.render}, slog.Default()).Frame(0)
+		if frame.Camera3D != test.wantCamera || !reflect.DeepEqual(frame.Lighting3D, test.wantLighting) {
+			t.Errorf("%s: camera = %+v, lighting = %+v", name, frame.Camera3D, frame.Lighting3D)
+		}
 	}
 }

@@ -54,6 +54,9 @@ func TestRendererMatchesGoldens(t *testing.T) {
 		{name: "arena-growth", fixture: "arena-growth", frames: 1},
 		{name: "post", fixture: "post", frames: 2},
 		{name: "post-stylize", fixture: "post-stylize", frames: 1},
+		{name: "meshes", fixture: "meshes", frames: 1},
+		{name: "meshes-msaa-off", fixture: "meshes", frames: 1, msaa: render.MSAAOff},
+		{name: "meshes-post", fixture: "meshes-post", frames: 1},
 		{name: "rtt", fixture: "rtt", frames: 1},
 		{name: "rtt-array", fixture: "rtt-array", frames: 1},
 	}

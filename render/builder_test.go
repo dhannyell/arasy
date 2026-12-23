@@ -70,7 +70,7 @@ func TestBuilderCoversStreamingCommands(t *testing.T) {
 
 func TestBuilderRejectsModifiedSpecialCommands(t *testing.T) {
 	commands := []render.Command{
-		render.DrawParticles{}, render.DrawSpriteBatch{}, render.DrawTextBatch{},
+		render.DrawParticles{}, render.DrawSpriteBatch{}, render.DrawTextBatch{}, render.DrawMesh{},
 	}
 	for _, command := range commands {
 		var builder render.Builder

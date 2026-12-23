@@ -37,6 +37,7 @@ func (s *recordingSink) VisitSpriteBatch(render.DrawSpriteBatch) {
 func (s *recordingSink) VisitTextBatch(render.DrawTextBatch) {
 	s.visits = append(s.visits, "textBatch")
 }
+func (s *recordingSink) VisitMesh(render.DrawMesh) { s.visits = append(s.visits, "mesh") }
 func (s *recordingSink) VisitPostChain(render.PostChain) {
 	s.visits = append(s.visits, "postChain")
 }
@@ -100,6 +101,7 @@ func TestEachDispatchesEveryCommandKindExactlyOnce(t *testing.T) {
 		render.DrawParticles{},
 		render.DrawSpriteBatch{},
 		render.DrawTextBatch{},
+		render.DrawMesh{},
 		render.PostChain{},
 	}
 
@@ -108,7 +110,7 @@ func TestEachDispatchesEveryCommandKindExactlyOnce(t *testing.T) {
 
 	want := []string{
 		"rect", "circle", "ellipse", "point", "line", "text", "arc", "polygon", "triangles", "image", "imageQuad", "particles",
-		"spriteBatch", "textBatch", "postChain",
+		"spriteBatch", "textBatch", "mesh", "postChain",
 	}
 	if !reflect.DeepEqual(sink.visits, want) {
 		t.Fatalf("visits = %v, want %v (each command kind must dispatch exactly once)", sink.visits, want)

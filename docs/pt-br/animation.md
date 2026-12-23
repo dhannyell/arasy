@@ -121,8 +121,8 @@ você inspecionar `Err()`:
 - `ErrUnclosedGroup` — `Commands()` chamado com um grupo ainda aberto.
 - `ErrUnsupportedGroupedCommand` — um tipo de comando sem regra de
   composição por vértice conhecida, ou um dos `DrawParticles`,
-  `DrawSpriteBatch`, `DrawTextBatch` adicionado sob um grupo **não
-  identidade**. Esses três são comandos retained/de emissor cujo estado do
+  `DrawSpriteBatch`, `DrawTextBatch`, `DrawMesh` adicionado sob um grupo **não
+  identidade**. Esses são comandos retained, de emissor ou 3D cujo estado do
   lado do backend não pode ser re-derivado por vértice a partir de um
   transform/opacity ad hoc, então o builder recusa em vez de desenhar
   errado silenciosamente.

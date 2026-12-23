@@ -269,6 +269,7 @@ Read [Scrubbing and replay](docs/en/scrubbing.md) for the full contract.
 | [`tabs`](examples/tabs) | The tab widget and titled panels |
 | [`outpost`](examples/outpost) | Isometric 2.5D island with a retained tile map |
 | [`parallax`](examples/parallax) | Camera layers, repeated backdrops, and an infinite floor |
+| [`meshes`](examples/meshes) | Experimental 3D objects between 2D layers |
 | [`particles`](examples/particles) | The data-driven particle system |
 | [`postfx`](examples/postfx) | Every post-processing effect behind a live control panel |
 | [`vectoranim`](examples/vectoranim) | Compiled and hand-authored vector animation |

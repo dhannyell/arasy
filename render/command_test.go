@@ -47,6 +47,7 @@ var withLightExemptions = map[reflect.Type]string{
 	reflect.TypeOf(render.DrawParticles{}):   "particles declare their own blend (153 decision)",
 	reflect.TypeOf(render.DrawSpriteBatch{}): "retained content: lit via a per-batch uniform when that extension lands",
 	reflect.TypeOf(render.DrawTextBatch{}):   "retained content: same as DrawSpriteBatch",
+	reflect.TypeOf(render.DrawMesh{}):        "Lighting3D lights the 3D objects",
 	reflect.TypeOf(render.PostChain{}):       "post effects own their image-space colors and are not scene lighting",
 }
 

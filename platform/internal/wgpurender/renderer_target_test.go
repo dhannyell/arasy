@@ -16,6 +16,7 @@ import (
 	"github.com/dhannyell/arasy/asset"
 	"github.com/dhannyell/arasy/asset/pixel"
 	"github.com/dhannyell/arasy/asset/typeface"
+	"github.com/dhannyell/arasy/internal/render/gpu/tess"
 	"github.com/dhannyell/arasy/math2d"
 	"github.com/dhannyell/arasy/platform/raster"
 	"github.com/dhannyell/arasy/render"
@@ -433,5 +434,30 @@ func TestMipLevelCount(t *testing.T) {
 		if got := mipLevelCount(tc.w, tc.h); got != tc.want {
 			t.Errorf("mipLevelCount(%d, %d) = %d, want %d", tc.w, tc.h, got, tc.want)
 		}
+	}
+}
+
+// The renderer has no device here, so any GPU call would panic.
+func TestPrepareMeshesUsesNoGPUWithoutVisibleMeshes(t *testing.T) {
+	var logs bytes.Buffer
+	renderer := Renderer{log: slog.New(slog.NewTextHandler(&logs, nil))}
+	plans := make([]passPlan, 1)
+
+	if err := renderer.prepareMeshes(runtime.Frame{}, []tess.StreamRun{{Kind: tess.DrawRunSolid}}, plans, 8, 8); err != nil {
+		t.Fatal(err)
+	}
+	if logs.Len() != 0 {
+		t.Errorf("a 2D frame logged: %s", logs.String())
+	}
+	for range 2 {
+		if err := renderer.prepareMeshes(runtime.Frame{}, []tess.StreamRun{{Kind: tess.DrawRunMesh, MeshCount: 1}}, plans, 8, 8); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := strings.Count(logs.String(), "SetCamera3D"); got != 1 {
+		t.Errorf("missing-camera warnings = %d, want 1; logs: %s", got, logs.String())
+	}
+	if len(renderer.meshes.groups) != 0 || renderer.meshes.pipeline != nil {
+		t.Error("a frame without visible meshes prepared a 3D pass")
 	}
 }

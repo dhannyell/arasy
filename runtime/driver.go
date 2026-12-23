@@ -459,9 +459,11 @@ func (d *Driver) Frame(elapsed time.Duration) Frame {
 	cmds = append(cmds, uiInst.Commands()...)
 	passes := append([]render.Pass(nil), ctx.passes...)
 	return Frame{
-		Camera:   ctx.Camera(),
-		Commands: cmds,
-		Passes:   passes,
+		Camera:     ctx.Camera(),
+		Commands:   cmds,
+		Camera3D:   ctx.camera3D,
+		Lighting3D: ctx.lighting3D,
+		Passes:     passes,
 	}
 }
 

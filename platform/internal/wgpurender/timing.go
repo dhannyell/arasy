@@ -4,6 +4,7 @@ package wgpurender
 
 import (
 	"encoding/binary"
+	goruntime "runtime"
 	"time"
 
 	"github.com/dhannyell/webgpu/wgpu"
@@ -218,13 +219,22 @@ func (t *gpuTiming) readback(slot int) {
 		return
 	}
 	s := &t.slots[slot]
-	err := s.buffer.TryMapAsync(wgpu.MapModeRead, 0, timingSampleSize, func(status wgpu.MapAsyncStatus) {
-		s.status = status
-		s.mapped = true
-	})
-	if err != nil {
-		s.busy = false
+	startMap := func() {
+		err := s.buffer.TryMapAsync(wgpu.MapModeRead, 0, timingSampleSize, func(status wgpu.MapAsyncStatus) {
+			s.status = status
+			s.mapped = true
+		})
+		if err != nil {
+			s.busy = false
+		}
 	}
+	if goruntime.GOOS == "js" {
+		// The browser binding waits for the map, and the map cannot finish
+		// before the frame callback returns.
+		go startMap()
+		return
+	}
+	startMap()
 }
 
 // drain consumes every slot whose map callback has fired since the last frame,
