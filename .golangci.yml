@@ -62,7 +62,7 @@ linters:
       # deliberate exceptions: examples are presentation code, while dmath
       # implements the replacements. ease is covered because scene tweens
       # feed eased progress into checksummed simulation state.
-      - path-except: '^(scene|runtime|examples|dmath|ease|internal/utilityai)/'
+      - path-except: '^(scene|runtime|math3d|examples|dmath|ease|internal/utilityai)/'
         linters:
           - forbidigo
 

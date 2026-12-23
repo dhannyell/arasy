@@ -3,7 +3,7 @@
 ## Camadas
 
 ```text
-foundation:     math2d
+foundation:     math2d, math3d
 vocabulary:     render, input, ui, audio, asset, particle
 simulation:     scene
 orchestration:  runtime
@@ -14,13 +14,14 @@ apps:           cmd/, examples/
 ```text
 cmd/examples -> platform/* -> runtime -> scene/input/ui/render/audio/asset -> math2d
 asset -> render/audio/particle -> math2d
+render -> math3d
 platform/* -> asset/pixel -> asset
 ```
 
 ## Regras de dependência
 
-- `math2d`, `render`, `input`, `ui`, `scene` e `runtime` não importam
-  `platform/*`.
+- `math2d`, `math3d`, `render`, `input`, `ui`, `scene` e `runtime` não
+  importam `platform/*`.
 - `runtime` é a única API comportamental usada por plataformas e jogos.
 - Plataformas chamam `runtime.Driver`; elas não dirigem `scene.World` diretamente.
 - `runtime` não depende de JSON, HTTP, imagens ou conceitos de navegador.
@@ -33,6 +34,12 @@ platform/* -> asset/pixel -> asset
 
 `math2d` contém matemática 2D pura, como `Vec2` e `Rect`. O pacote não possui
 dependências de engine ou plataforma.
+
+### `math3d` (experimental)
+
+`math3d` contém `Vec3` e a rotação `Quat`. O eixo Z aponta para cima. Os
+resultados têm os mesmos bits em todas as arquiteturas, então a simulação pode
+usar o pacote. `render.Camera3D` o usa para projetar pontos na tela.
 
 ### `fixed` (módulo externo)
 

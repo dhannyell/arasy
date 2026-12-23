@@ -3,7 +3,7 @@
 ## Layers
 
 ```text
-foundation:     math2d
+foundation:     math2d, math3d
 vocabulary:     render, input, ui, audio, asset, particle
 simulation:     scene
 orchestration:  runtime
@@ -14,13 +14,14 @@ apps:           cmd/, examples/
 ```text
 cmd/examples -> platform/* -> runtime -> scene/input/ui/render/audio/asset -> math2d
 asset -> render/audio/particle -> math2d
+render -> math3d
 platform/* -> asset/pixel -> asset
 ```
 
 ## Dependency rules
 
-- `math2d`, `render`, `input`, `ui`, `scene`, and `runtime` do not import
-  `platform/*`.
+- `math2d`, `math3d`, `render`, `input`, `ui`, `scene`, and `runtime` do not
+  import `platform/*`.
 - `runtime` is the only behavioral API used by platforms and games.
 - Platforms call `runtime.Driver`; they do not drive `scene.World` directly.
 - `runtime` does not depend on JSON, HTTP, images, or browser concepts.
@@ -33,6 +34,12 @@ platform/* -> asset/pixel -> asset
 
 `math2d` contains pure 2D math such as `Vec2` and `Rect`. It has no engine or
 platform dependency.
+
+### `math3d` (experimental)
+
+`math3d` contains `Vec3` and the rotation `Quat`. The Z axis points up. Results
+have the same bits on every architecture, so simulation code can use the
+package. `render.Camera3D` uses it to project points on the screen.
 
 ### `fixed` (external module)
 

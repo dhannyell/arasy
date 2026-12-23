@@ -17,6 +17,7 @@ math2d -> engine vocabulary -> scene/runtime -> platform hosts -> cmd/examples
 The main packages have these roles:
 
 - `math2d` provides pure 2D math types.
+- `math3d` provides experimental 3D vectors and rotations, with Z up.
 - `render` defines backend-agnostic drawing commands.
 - `input`, `ui`, `audio`, `asset`, and `particle` define engine vocabulary.
 - `scene` owns entities, components, and simulation systems.
