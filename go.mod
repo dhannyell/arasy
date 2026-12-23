@@ -4,7 +4,7 @@ go 1.26.4
 
 require (
 	github.com/dhannyell/fixed v0.2.0-alpha
-	github.com/dhannyell/webgpu v1.37.1
+	github.com/dhannyell/webgpu v1.38.0
 	github.com/ebitengine/oto/v3 v3.4.0
 	github.com/go-gl/glfw/v3.4/glfw v0.1.0-pre.1.0.20260628091122-0bd588dc30cf
 	github.com/hajimehoshi/go-mp3 v0.3.4
@@ -18,11 +18,11 @@ require (
 
 require (
 	github.com/aclements/go-moremath v0.0.0-20210112150236-f10218a38794 // indirect
-	github.com/dhannyell/webgpu/libs-android v0.0.0-20260905020343-c4069cac051c // indirect
-	github.com/dhannyell/webgpu/libs-darwin v0.0.0-20260905020352-092624e3a385 // indirect
-	github.com/dhannyell/webgpu/libs-ios v0.0.0-20260905020358-fb13dc722108 // indirect
-	github.com/dhannyell/webgpu/libs-linux v0.0.0-20260905020403-4ea5c475cbbd // indirect
-	github.com/dhannyell/webgpu/libs-windows v0.0.0-20260905020407-128027db48f4 // indirect
+	github.com/dhannyell/webgpu/libs-android v0.0.0-20261223045547-348c0bc2c602 // indirect
+	github.com/dhannyell/webgpu/libs-darwin v0.0.0-20261223045547-8f6e41c5687b // indirect
+	github.com/dhannyell/webgpu/libs-ios v0.0.0-20261223045547-6bc1645bb1be // indirect
+	github.com/dhannyell/webgpu/libs-linux v0.0.0-20261223045548-58e2b74611ce // indirect
+	github.com/dhannyell/webgpu/libs-windows v0.0.0-20261223045548-6c9e3caca7d7 // indirect
 	github.com/ebitengine/purego v0.9.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jfreymuth/vorbis v1.0.2 // indirect
