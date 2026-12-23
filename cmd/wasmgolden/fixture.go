@@ -35,6 +35,10 @@ func NewFixture(name string) (runtime.Game, error) {
 		return NewRTTGolden()
 	case "rtt-array":
 		return NewRTTArrayGolden()
+	case "meshes":
+		return NewMeshGolden(false)
+	case "meshes-post":
+		return NewMeshGolden(true)
 	case "boot":
 		return NewBoot()
 	default:

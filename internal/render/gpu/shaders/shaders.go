@@ -170,3 +170,8 @@ var PostHalftoneWGSL string
 //
 //go:embed post_focusblur.wgsl
 var PostFocusBlurWGSL string
+
+// Mesh3DWGSL draws DrawMesh objects into an offscreen target with depth.
+//
+//go:embed mesh3d.wgsl
+var Mesh3DWGSL string

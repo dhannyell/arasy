@@ -200,6 +200,8 @@ type Renderer struct {
 	particleTargetW   int
 	particleTargetH   int
 
+	meshes meshRenderer
+
 	// timing is nil unless the device granted timestamp-query, and sampling is
 	// additionally gated by timeGPU so the option can be toggled at runtime.
 	timing  *gpuTiming
@@ -335,12 +337,20 @@ func New(
 	return renderer, nil
 }
 
-// createCompositePipeline builds the fullscreen-triangle pipeline that blends
-// one particle offscreen target into the MSAA main pass with premultiplied
-// source-over, plus the bind group layout and sampler its pooled targets use.
+// createCompositePipeline builds the pipeline that puts the offscreen particles
+// into the main pass.
 func (r *Renderer) createCompositePipeline() error {
 	var err error
-	if r.compositeLayout, err = r.device.Device.TryCreateBindGroupLayout(&wgpu.BindGroupLayoutDescriptor{
+	r.compositeLayout, r.compositePipeline, r.compositeSampler, err = r.newCompositePipeline("particle")
+	return err
+}
+
+// newCompositePipeline builds a fullscreen-triangle pipeline that blends one
+// offscreen target into the MSAA main pass with premultiplied source-over, plus
+// the bind group layout and the sampler of these targets. On error, the caller
+// releases the objects that are not nil.
+func (r *Renderer) newCompositePipeline(label string) (layout *wgpu.BindGroupLayout, pipeline *wgpu.RenderPipeline, sampler *wgpu.Sampler, err error) {
+	if layout, err = r.device.Device.TryCreateBindGroupLayout(&wgpu.BindGroupLayoutDescriptor{
 		Entries: []wgpu.BindGroupLayoutEntry{
 			{
 				Binding:    0,
@@ -357,25 +367,25 @@ func (r *Renderer) createCompositePipeline() error {
 			},
 		},
 	}); err != nil {
-		return fmt.Errorf("create bind group layout: %w", err)
+		return layout, pipeline, sampler, fmt.Errorf("create bind group layout: %w", err)
 	}
 	pipelineLayout, err := r.device.Device.TryCreatePipelineLayout(
-		&wgpu.PipelineLayoutDescriptor{BindGroupLayouts: []*wgpu.BindGroupLayout{r.compositeLayout}},
+		&wgpu.PipelineLayoutDescriptor{BindGroupLayouts: []*wgpu.BindGroupLayout{layout}},
 	)
 	if err != nil {
-		return fmt.Errorf("create pipeline layout: %w", err)
+		return layout, pipeline, sampler, fmt.Errorf("create pipeline layout: %w", err)
 	}
 	defer pipelineLayout.Release()
 	module, err := r.device.Device.TryCreateShaderModule(&wgpu.ShaderModuleDescriptor{
-		Label:      "Arasy particle composite shader",
+		Label:      "Arasy " + label + " composite shader",
 		WGSLSource: &wgpu.ShaderSourceWGSL{Code: shaders.ParticlesCompositeWGSL},
 	})
 	if err != nil {
-		return fmt.Errorf("create shader: %w", err)
+		return layout, pipeline, sampler, fmt.Errorf("create shader: %w", err)
 	}
 	defer module.Release()
-	r.compositePipeline, err = r.device.Device.TryCreateRenderPipeline(&wgpu.RenderPipelineDescriptor{
-		Label:       "Arasy particle composite pipeline",
+	pipeline, err = r.device.Device.TryCreateRenderPipeline(&wgpu.RenderPipelineDescriptor{
+		Label:       "Arasy " + label + " composite pipeline",
 		Layout:      pipelineLayout,
 		Vertex:      wgpu.VertexState{Module: module, EntryPoint: "vs_main"},
 		Primitive:   wgpu.PrimitiveState{Topology: wgpu.PrimitiveTopologyTriangleList},
@@ -389,15 +399,15 @@ func (r *Renderer) createCompositePipeline() error {
 		},
 	})
 	if err != nil {
-		return fmt.Errorf("create pipeline: %w", err)
+		return layout, pipeline, sampler, fmt.Errorf("create pipeline: %w", err)
 	}
-	r.compositeSampler, err = r.device.Device.TryCreateSampler(
+	sampler, err = r.device.Device.TryCreateSampler(
 		&wgpu.SamplerDescriptor{MagFilter: wgpu.FilterModeLinear, MinFilter: wgpu.FilterModeLinear, MaxAnisotropy: 1},
 	)
 	if err != nil {
-		return fmt.Errorf("create sampler: %w", err)
+		return layout, pipeline, sampler, fmt.Errorf("create sampler: %w", err)
 	}
-	return nil
+	return layout, pipeline, sampler, nil
 }
 
 func (r *Renderer) disableParticleOffscreen(err error) {
@@ -652,6 +662,10 @@ func (r *Renderer) prepareFrame(frame runtime.Frame, width, height int) (prepare
 		return preparedFrame{}, false
 	}
 	r.uploadSlug()
+	if err := r.prepareMeshes(frame, runs, plans, width, height); err != nil {
+		r.recordErr(err)
+		return preparedFrame{}, false
+	}
 	if r.timeCPU {
 		r.cpuUpload = time.Since(phaseStart)
 	}
@@ -920,6 +934,7 @@ func (r *Renderer) Close() {
 		r.timing.release()
 		r.timing = nil
 	}
+	r.meshes.release()
 	r.releaseParticleTargets()
 	if r.compositeLayout != nil {
 		r.compositeLayout.Release()
@@ -1976,6 +1991,19 @@ func (r *Renderer) encodeFramePasses(
 			}
 		}
 	}
+	// An offscreen pass opens the timing interval, so it covers the composites
+	// and the gaps between the passes.
+	timingOpen := offscreenParticles
+	if len(r.meshes.groups) > 0 {
+		var beginWrites *wgpu.PassTimestampWrites
+		if sampling && !timingOpen {
+			beginWrites = r.timing.renderBeginWrites()
+		}
+		if err := r.encodeMeshes(encoder, beginWrites); err != nil {
+			return err
+		}
+		timingOpen = true
+	}
 	firstScreen, lastScreen := firstAndLastScreenPass(plans)
 	for passIndex, plan := range plans {
 		if plan.target != 0 {
@@ -2002,9 +2030,9 @@ func (r *Renderer) encodeFramePasses(
 		var writes *wgpu.PassTimestampWrites
 		if sampling {
 			switch {
-			case passIndex == firstScreen && passIndex == lastScreen && !offscreenParticles:
+			case passIndex == firstScreen && passIndex == lastScreen && !timingOpen:
 				writes = r.timing.renderWrites()
-			case passIndex == firstScreen && !offscreenParticles:
+			case passIndex == firstScreen && !timingOpen:
 				writes = r.timing.renderBeginWrites()
 			case passIndex == lastScreen:
 				writes = r.timing.renderEndWrites()
@@ -2370,6 +2398,10 @@ func (r *Renderer) drawRun(
 		}
 		if run.TextBatch.Clip.Width() > 0 && run.TextBatch.Clip.Height() > 0 {
 			applyClipScissor(pass, scissor, math2d.Rect{}, camera, viewport, width, height)
+		}
+	case tess.DrawRunMesh:
+		if !renderTarget {
+			r.drawMeshGroup(pass, runIndex)
 		}
 	}
 	return nil

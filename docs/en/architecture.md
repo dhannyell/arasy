@@ -60,6 +60,12 @@ state and do not support every camera transform.
 
 `MSAAMode` is the shared antialiasing option for GPU hosts. Raster ignores it. Raster is the reference for geometry and color behavior.
 
+`DrawMesh` draws one opaque 3D object. It is experimental and works only on the
+GPU hosts. `RenderContext.SetCamera3D` and `SetLighting3D` set the camera and
+the lights of the frame. Meshes in one layer hide each other by distance.
+Between layers, the painter order applies, so 2D commands can be behind or in
+front of the 3D objects. A frame without `DrawMesh` has no 3D cost.
+
 The 2.5D vocabulary lives here too: `Camera.DepthScale` and `Camera.View`
 declare the projection, `GroundProjection` derives the height presentation
 from them, `FrameGround` frames a ground rectangle under a view, and

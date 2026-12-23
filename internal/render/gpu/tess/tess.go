@@ -108,6 +108,9 @@ const (
 	// DrawRunSlugText draws Slug glyph layers. VertexCount counts the records of
 	// Builder.SlugInstanceStream, as ByteOffset does in bytes.
 	DrawRunSlugText
+	// DrawRunMesh draws every DrawMesh of one layer. Builder.Meshes returns
+	// them.
+	DrawRunMesh
 )
 
 // SlugInstanceStride is the size in bytes of one record of SlugText.

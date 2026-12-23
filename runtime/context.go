@@ -80,6 +80,8 @@ type RenderContext struct {
 	fixedDt float64
 
 	camera         render.Camera
+	camera3D       render.Camera3D
+	lighting3D     render.Lighting3D
 	passes         []render.Pass
 	passTargets    []render.TextureID
 	updatedTargets []render.TextureID
@@ -88,6 +90,15 @@ type RenderContext struct {
 
 func (ctx *RenderContext) Camera() render.Camera       { return ctx.camera }
 func (ctx *RenderContext) SetCamera(cam render.Camera) { ctx.camera = cam }
+
+// SetCamera3D sets the camera that shows the frame's DrawMesh objects. It
+// fills the same screen area as the 2D camera. Set it in every frame: without
+// it, no mesh appears. It is experimental.
+func (ctx *RenderContext) SetCamera3D(camera render.Camera3D) { ctx.camera3D = camera }
+
+// SetLighting3D sets the light on the frame's DrawMesh objects. A frame that
+// does not call it uses render.DefaultLighting3D. It is experimental.
+func (ctx *RenderContext) SetLighting3D(lighting render.Lighting3D) { ctx.lighting3D = lighting }
 
 // AddPass appends one extra screen camera and command stream to the frame.
 func (ctx *RenderContext) AddPass(camera render.Camera, commands []render.Command) {
@@ -178,6 +189,7 @@ func (d *Driver) makeRenderContext(uiInst *ui.UI) RenderContext {
 		diagnostics:        &d.renderDiagnostics,
 		fixedDt:            d.clock.DT(),
 		camera:             d.cameraForSurface(),
+		lighting3D:         render.DefaultLighting3D(),
 	}
 }
 

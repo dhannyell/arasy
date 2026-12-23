@@ -124,3 +124,17 @@ func TestSpriteBatchNonFiniteSkipped(t *testing.T) {
 		t.Fatal("non-finite instance drew pixels")
 	}
 }
+
+func TestDrawMeshWarnsOnceAndDrawsNothing(t *testing.T) {
+	var buf bytes.Buffer
+	r := batchWarnRenderer(slog.New(slog.NewTextHandler(&buf, nil)))
+
+	base := r.Render(nil)
+	commands := []render.Command{render.DrawMesh{Mesh: render.MeshBox}, render.DrawMesh{Mesh: render.MeshBox}}
+	if got := r.Render(commands); !bytes.Equal(got.Pix, base.Pix) {
+		t.Error("DrawMesh changed the raster image")
+	}
+	if got := strings.Count(buf.String(), "DrawMesh"); got != 1 {
+		t.Errorf("warnings = %d, want 1; logs: %s", got, buf.String())
+	}
+}

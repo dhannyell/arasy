@@ -47,6 +47,8 @@ type StreamRun struct {
 	TextBatch   render.DrawTextBatch
 	ByteOffset  int
 	VertexCount int
+	// MeshStart and MeshCount select the objects of a DrawRunMesh.
+	MeshStart, MeshCount int
 }
 
 // Builder tessellates frames into per-pipeline byte streams reused across
@@ -57,6 +59,7 @@ type Builder struct {
 	sprites []spriteRecord
 	glyphs  []textGlyphRecord
 	labels  []textLabelRecord
+	meshes  []render.DrawMesh
 	runs    []StreamRun
 	passes  []BuiltPass
 
@@ -98,6 +101,12 @@ func (b *Builder) drawsSlug(cam render.Camera, cmd render.DrawText) bool {
 // array; the default preserves the individual-texture fallback.
 func (b *Builder) SetSpriteArray(enabled bool) {
 	b.spriteArray = enabled
+}
+
+// Meshes returns the objects of a DrawRunMesh. They stay valid until the next
+// build.
+func (b *Builder) Meshes(run StreamRun) []render.DrawMesh {
+	return b.meshes[run.MeshStart : run.MeshStart+run.MeshCount]
 }
 
 // Build tessellates a frame into this builder's reusable streams.
@@ -151,6 +160,7 @@ func (b *Builder) reset() {
 	b.glyphs = b.glyphs[:0]
 	b.labels = b.labels[:0]
 	b.slugInstances = b.slugInstances[:0]
+	b.meshes = b.meshes[:0]
 	b.runs = b.runs[:0]
 }
 
@@ -226,6 +236,10 @@ type streamSink struct {
 	lastRun        streamRunIdentity
 	hasLast        bool
 	preserveLayers bool
+
+	// meshRun is the run that collects the meshes of meshLayer.
+	meshRun, meshLayer int
+	hasMeshRun         bool
 }
 
 func hasPostChain(commands []render.Command) bool {
@@ -491,6 +505,22 @@ func (s *streamSink) VisitTextBatch(cmd render.DrawTextBatch) {
 	// like a particle/sprite-batch command: one command per run, no payload.
 	s.builder.runs = append(s.builder.runs, StreamRun{Kind: DrawRunTextBatch, Layer: s.runLayer(), TextBatch: cmd})
 	s.hasLast = false
+}
+
+// VisitMesh adds the object to the run of its layer. The first mesh of the layer
+// places the run. Later 2D commands therefore cover the whole group, and the
+// depth test works between all the meshes of the layer.
+func (s *streamSink) VisitMesh(cmd render.DrawMesh) {
+	s.prepare(cmd)
+	if !s.hasMeshRun || s.meshLayer != cmd.LayerValue {
+		s.meshRun, s.meshLayer, s.hasMeshRun = len(s.builder.runs), cmd.LayerValue, true
+		s.builder.runs = append(s.builder.runs, StreamRun{
+			Kind: DrawRunMesh, Layer: s.runLayer(), MeshStart: len(s.builder.meshes),
+		})
+		s.hasLast = false
+	}
+	s.builder.meshes = append(s.builder.meshes, cmd)
+	s.builder.runs[s.meshRun].MeshCount++
 }
 
 // VisitPostChain is handled by the host renderer outside tessellation. The

@@ -70,6 +70,8 @@ contracts live in the rendering and 2.5D guides.
   component type.
 - **Render command**: a backend-agnostic drawing instruction that a game
   produces and a host interprets.
+- **Mesh**: a 3D shape that the renderer keeps on the GPU. `render.DrawMesh`
+  names it and gives the pose of one object.
 - **Simulation state**: state that affects simulation results and is covered
   by checksums, snapshots, recordings, and replay.
 - **Presentation state**: state that only affects output. It is never part of

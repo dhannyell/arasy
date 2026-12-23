@@ -787,6 +787,16 @@ func (r *Renderer) encodePostFramePasses(runs []tess.StreamRun, uniformOffsets [
 			return err
 		}
 	}
+	meshes := len(r.meshes.groups) > 0
+	if meshes {
+		var beginWrites *wgpu.PassTimestampWrites
+		if sampling {
+			beginWrites = r.timing.renderBeginWrites()
+		}
+		if err := r.encodeMeshes(encoder, beginWrites); err != nil {
+			return err
+		}
+	}
 	firstScreen, lastScreen := firstAndLastScreenPass(plans)
 	for passIndex, plan := range plans {
 		if plan.target != 0 {
@@ -815,9 +825,9 @@ func (r *Renderer) encodePostFramePasses(runs []tess.StreamRun, uniformOffsets [
 		// effect chain stays outside the measurement.
 		if sampling {
 			switch {
-			case passIndex == firstScreen && passIndex == lastScreen:
+			case passIndex == firstScreen && passIndex == lastScreen && !meshes:
 				writes = r.timing.renderWrites()
-			case passIndex == firstScreen:
+			case passIndex == firstScreen && !meshes:
 				writes = r.timing.renderBeginWrites()
 			case passIndex == lastScreen:
 				writes = r.timing.renderEndWrites()

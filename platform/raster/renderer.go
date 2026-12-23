@@ -347,6 +347,13 @@ func (s rasterSink) VisitTextBatch(command render.DrawTextBatch) {
 	s.renderer.drawTextBatch(s.image, command)
 }
 
+// VisitMesh warns instead of drawing: this renderer has no 3D path.
+func (s rasterSink) VisitMesh(render.DrawMesh) {
+	s.renderer.diagnostics.Log(s.renderer.log, slog.LevelWarn,
+		diagnostic.Key{Code: "mesh-unsupported"},
+		"raster: DrawMesh needs a GPU renderer; command skipped")
+}
+
 // VisitPostChain is handled by renderPostChain outside the ordinary command
 // sink pass.
 func (s rasterSink) VisitPostChain(render.PostChain) {}

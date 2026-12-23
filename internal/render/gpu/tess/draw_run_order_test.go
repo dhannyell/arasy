@@ -232,3 +232,32 @@ func TestBuildKeepsEveryParticleCommandInItsOwnPainterOrderedRun(t *testing.T) {
 			runs[1].Particles.Emitter, runs[2].Particles.Emitter)
 	}
 }
+
+func TestBuildGathersMeshesOfOneLayerAtTheFirstOne(t *testing.T) {
+	box := func(layer int) render.DrawMesh { return render.DrawMesh{LayerValue: layer, Mesh: render.MeshBox} }
+	sphere := render.DrawMesh{LayerValue: 1, Mesh: render.MeshSphere}
+
+	var builder Builder
+	runs := builder.Build(Frame{
+		Camera: testCamera(),
+		Commands: []render.Command{
+			drawRect(1), box(1), drawRect(1), sphere, drawRect(1), box(2),
+		},
+	}, 100, 100, nil, nil)
+
+	wantKinds := []DrawRunKind{DrawRunSolid, DrawRunMesh, DrawRunSolid, DrawRunMesh}
+	if len(runs) != len(wantKinds) {
+		t.Fatalf("len(runs) = %d, want %d", len(runs), len(wantKinds))
+	}
+	for i, run := range runs {
+		if run.Kind != wantKinds[i] {
+			t.Fatalf("runs[%d].Kind = %v, want %v", i, run.Kind, wantKinds[i])
+		}
+	}
+	if got := builder.Meshes(runs[1]); len(got) != 2 || got[0] != box(1) || got[1] != sphere {
+		t.Errorf("meshes of layer 1 = %+v", got)
+	}
+	if got := builder.Meshes(runs[3]); len(got) != 1 || got[0] != box(2) {
+		t.Errorf("meshes of layer 2 = %+v", got)
+	}
+}

@@ -9,6 +9,9 @@ import (
 type Frame struct {
 	Camera   render.Camera
 	Commands []render.Command
+	// Camera3D and Lighting3D apply to the DrawMesh commands in Commands.
+	Camera3D   render.Camera3D
+	Lighting3D render.Lighting3D
 	// Passes are drawn in declaration order before Commands. They are
 	// render-only and do not affect simulation, checksums, or replay.
 	Passes []render.Pass

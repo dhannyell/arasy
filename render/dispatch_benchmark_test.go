@@ -23,6 +23,7 @@ func (discardSink) VisitImageQuad(render.DrawImageQuad)     {}
 func (discardSink) VisitParticles(render.DrawParticles)     {}
 func (discardSink) VisitSpriteBatch(render.DrawSpriteBatch) {}
 func (discardSink) VisitTextBatch(render.DrawTextBatch)     {}
+func (discardSink) VisitMesh(render.DrawMesh)               {}
 func (discardSink) VisitPostChain(render.PostChain)         {}
 
 func BenchmarkDispatchOrderedCommands(b *testing.B) {
